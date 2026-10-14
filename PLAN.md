@@ -21,7 +21,7 @@ The 2026 insider-detection paper cannot be reproduced (its `src/data/` was never
 
 ## Design decisions (each one fixes a review finding)
 
-1. **One scoring unit for every model: the user-day.** A sequence model scores day d with the window that ends on day d (calendar days; the length is `models.HP["lstm_ae"]["window"]`, default 7, tuned over {3, 7, 14}). Days before the user's first logged day are left zero-padded in scaled space, which equals the training mean, so missing history reads as typical. Every model ranks the same rows against the same labels.
+1. **One scoring unit for every model: the user-day.** A sequence model scores day d with the window that ends on day d (calendar days; the length is `models.HP["lstm_ae"]["window"]`, tuned over {3, 7, 14}; Phase 3 chose 3). Days before the user's first logged day are left zero-padded in scaled space, which equals the training mean, so missing history reads as typical. Every model ranks the same rows against the same labels.
 2. **Walk-forward evaluation.** For each test month m: train on the `span` months before m (`models.HP`, default 6), score month m. Each (seed, month) pair is re-seeded, so a month's scores do not depend on which months ran before. Months 7..17 are test months. This puts every insider whose attack starts after month 6 in a test month, instead of about 20 under a single 70/30 cut.
 3. **No label use in training.** Training data is used as it is, with any insider activity inside it. A separate ablation (`--clean-train`) removes label=1 rows as training targets to show the best case. Those rows stay as context in the LSTM windows.
 4. **The budget is per day.** Each day the detector flags its top k user-days, k in {5, 10, 25, 50} of about 1,000 users. No threshold uses test labels.
@@ -29,6 +29,7 @@ The 2026 insider-detection paper cannot be reproduced (its `src/data/` was never
    - Each validation month is trained on all available prior months, at most the train span.
    - Selection metric: day-level recall@10 (label=1 user-days in the daily top 10) summed over the three validation months. Insider counts there are too small for an insider-level metric.
    - Ties go to the smaller model (fewer trees, fewer components, smaller latent, shorter window).
+   - Result (`results/r4.2/tuning.json`): the validation signal is weak. All 39 label=1 days are in June 2010, the run used seed 0 only, and grid points differ by a few hits. The LSTM had 6 grid points and Isolation Forest 2, so the LSTM had more chances to fit noise.
 6. **Baselines include a rule:** z-score of each user's daily counts against that user's own trailing 30 days, summed. If a learned model cannot beat this rule, that is a finding.
 7. **Features are generic counts, not scenario keywords.** Per user-day: logons, after-hours logons, distinct PCs, USB connects (all and after-hours), file events to removable media, emails sent, external recipients, attachments, http requests, distinct domains, domains never seen before for that user. No word lists built from the known scenarios.
 
@@ -42,6 +43,7 @@ The 2026 insider-detection paper cannot be reproduced (its `src/data/` was never
 
 - Unit of resampling is the insider: 10,000 bootstrap resamples of insiders (and of normal users for false alarms). Report 95% intervals.
 - Primary test: for each insider, hit = mean over the 5 seeds of caught@10 (flagged at least once, or not). The statistic is the difference in mean hit between the LSTM and Isolation Forest. Paired bootstrap over insiders, two-sided. Seeds are averaged, never resampled.
+- Sensitivity (secondary, preregistered): every grid point in `models.GRIDS` is also scored on the test months with seed 0, and the paper reports H1 for each LSTM grid point. If H1 holds only for the chosen window, the paper says so.
 - Both models are scored against the same (user, day) rows and the same exclusions. `metrics.py --compare` asserts this.
 
 ## Hypotheses (stated before the test months are scored)
