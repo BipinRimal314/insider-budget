@@ -7,8 +7,8 @@ from sklearn.ensemble import IsolationForest
 HP = dict(  # the only place hyperparameters live; span = training months before the scored month
     iforest=dict(n_estimators=100, span=6),
     pca=dict(var=0.90, span=6),
-    dense_ae=dict(hidden=32, latent=6, epochs=100, patience=5, lr=1e-3, batch=512, span=6, split=0.9),
-    lstm_ae=dict(window=7, hidden=32, latent=8, epochs=50, patience=5, lr=1e-3, batch=512, span=6, split=0.9),
+    dense_ae=dict(hidden=32, latent=4, epochs=100, patience=5, lr=1e-3, batch=512, span=6, split=0.9),
+    lstm_ae=dict(window=3, hidden=32, latent=8, epochs=50, patience=5, lr=1e-3, batch=512, span=6, split=0.9),
     rule=dict(trail=30, min_hist=7, std_floor=1.0, span=6),  # span unused: the rule fits nothing
 )
 GRIDS = dict(  # Phase 3 tuning grids: run the full product of the keys per model

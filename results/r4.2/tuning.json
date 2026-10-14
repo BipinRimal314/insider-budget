@@ -1,0 +1,138 @@
+{
+ "months": "2010-04,2010-05,2010-06",
+ "seed": 0,
+ "metric": "sum of label=1 user-days in daily top 10",
+ "models": {
+  "dense_ae": {
+   "rows": [
+    {
+     "hp": {
+      "latent": 4
+     },
+     "hits_at_10": 5,
+     "label_days": 39,
+     "seconds": 37
+    },
+    {
+     "hp": {
+      "latent": 6
+     },
+     "hits_at_10": 4,
+     "label_days": 39,
+     "seconds": 35
+    }
+   ],
+   "chosen": {
+    "latent": 4
+   }
+  },
+  "lstm_ae": {
+   "rows": [
+    {
+     "hp": {
+      "window": 3,
+      "latent": 4
+     },
+     "hits_at_10": 4,
+     "label_days": 39,
+     "seconds": 58
+    },
+    {
+     "hp": {
+      "window": 3,
+      "latent": 8
+     },
+     "hits_at_10": 9,
+     "label_days": 39,
+     "seconds": 67
+    },
+    {
+     "hp": {
+      "window": 7,
+      "latent": 4
+     },
+     "hits_at_10": 0,
+     "label_days": 39,
+     "seconds": 91
+    },
+    {
+     "hp": {
+      "window": 7,
+      "latent": 8
+     },
+     "hits_at_10": 3,
+     "label_days": 39,
+     "seconds": 107
+    },
+    {
+     "hp": {
+      "window": 14,
+      "latent": 4
+     },
+     "hits_at_10": 0,
+     "label_days": 39,
+     "seconds": 212
+    },
+    {
+     "hp": {
+      "window": 14,
+      "latent": 8
+     },
+     "hits_at_10": 2,
+     "label_days": 39,
+     "seconds": 191
+    }
+   ],
+   "chosen": {
+    "window": 3,
+    "latent": 8
+   }
+  },
+  "iforest": {
+   "rows": [
+    {
+     "hp": {
+      "n_estimators": 100
+     },
+     "hits_at_10": 3,
+     "label_days": 39,
+     "seconds": 3
+    },
+    {
+     "hp": {
+      "n_estimators": 300
+     },
+     "hits_at_10": 3,
+     "label_days": 39,
+     "seconds": 4
+    }
+   ],
+   "chosen": {
+    "n_estimators": 100
+   }
+  },
+  "pca": {
+   "rows": [
+    {
+     "hp": {
+      "var": 0.9
+     },
+     "hits_at_10": 2,
+     "label_days": 39,
+     "seconds": 2
+    },
+    {
+     "hp": {
+      "var": 0.95
+     },
+     "hits_at_10": 0,
+     "label_days": 39,
+     "seconds": 3
+    }
+   ],
+   "chosen": {
+    "var": 0.9
+   }
+  }
+ }
+}
