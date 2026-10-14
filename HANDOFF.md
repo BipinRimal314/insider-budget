@@ -10,6 +10,6 @@ Order agreed with Bipin: finish the AIME run and file the inspect_evals issue fi
 
 ## Next steps
 
-1. Phase 4: full r4.2 run, 5 seeds, plus `--clean-train`. Write `report.py` so every paper number comes from `results/`.
+1. Phase 4: full r4.2 run, 5 seeds, plus `--clean-train` and the seed-0 grid sensitivity run (PLAN.md, Statistics). Write `report.py` so every paper number comes from `results/`.
 2. Phase 5: download CERT r5.2 (11.1 GB, tell Bipin first), add it to `common.DATASETS`, rerun with no retuning.
 3. Create the public GitHub repo only when Bipin says so.
