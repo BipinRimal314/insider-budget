@@ -1,0 +1,5 @@
+# Anchored with a leading slash: the old repo lost src/data/ to an unanchored "data/".
+/data
+/results/
+__pycache__/
+.venv/
