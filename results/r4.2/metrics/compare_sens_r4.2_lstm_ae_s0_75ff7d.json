@@ -1,4 +1,8 @@
 {
+ "inputs": [
+  "results/r4.2/scores/r4.2_lstm_ae_s0_75ff7d.parquet",
+  "results/r4.2/scores/r4.2_iforest_s0.parquet"
+ ],
  "compare": {
   "a": [
    "results/r4.2/scores/r4.2_lstm_ae_s0_75ff7d.parquet"

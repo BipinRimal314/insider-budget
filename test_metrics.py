@@ -38,6 +38,18 @@ def main():
     t = pd.DataFrame({"user": list("ABCD"), "day": pd.Timestamp("2010-07-01"), "score": 1.0, "label": [1, 0, 0, 0], "scenario": 0}); t.to_parquet(f)
     flagged = {tuple(metrics.prep(f, seed=sd, ks=(1,))["flags"][0]) for sd in range(20)}
     assert len(flagged) == 4, flagged
+    # item 1: two identical seed files give exactly the single-file result (value, interval, delay); per_seed lists both
+    x = pd.DataFrame({"user": rng.integers(0, 40, 1500).astype(str), "day": rng.integers(0, 30, 1500), "score": rng.normal(size=1500)})
+    x = x.drop_duplicates(["user", "day"]); x["label"] = ((x.user.astype(int) < 8) & (x.day > 10)).astype(int); x["scenario"] = 0
+    x["day"] = pd.to_datetime("2010-07-01") + pd.to_timedelta(x["day"], "D"); x.to_parquet(f)
+    one, two = metrics.evaluate([f], "r4.2", 50, 3), metrics.evaluate([f, f], "r4.2", 50, 3)
+    for m in one:
+        if isinstance(one[m], dict):
+            assert one[m]["value"] == two[m]["value"] and one[m]["ci95"] == two[m]["ci95"], m
+            assert two[m]["per_seed"] == one[m]["per_seed"] * 2, m
+    # item 2: p == 0 only bounds p by 2/B
+    assert "bootstrap p < 2/B (0 of B resamples on the other side of zero" in metrics.ptext(dict(p_two_sided=0.0, boot=10000))
+    assert metrics.ptext(dict(p_two_sided=0.0014, boot=10000)) == "bootstrap p = 0.0014"
     print("test_metrics OK")
 
 

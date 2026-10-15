@@ -1,4 +1,16 @@
 {
+ "inputs": [
+  "results/r4.2/scores/r4.2_lstm_ae_s0.parquet",
+  "results/r4.2/scores/r4.2_lstm_ae_s1.parquet",
+  "results/r4.2/scores/r4.2_lstm_ae_s2.parquet",
+  "results/r4.2/scores/r4.2_lstm_ae_s3.parquet",
+  "results/r4.2/scores/r4.2_lstm_ae_s4.parquet",
+  "results/r4.2/scores/r4.2_iforest_s0.parquet",
+  "results/r4.2/scores/r4.2_iforest_s1.parquet",
+  "results/r4.2/scores/r4.2_iforest_s2.parquet",
+  "results/r4.2/scores/r4.2_iforest_s3.parquet",
+  "results/r4.2/scores/r4.2_iforest_s4.parquet"
+ ],
  "compare": {
   "a": [
    "results/r4.2/scores/r4.2_lstm_ae_s0.parquet",
