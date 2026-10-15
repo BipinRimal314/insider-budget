@@ -41,7 +41,7 @@ def main():
     r = cfg["raw"]
     for col, sql in [("logons", f"SELECT count(*) FROM '{r}logon.csv' WHERE activity='Logon'"),
                      ("usb_connects", f"SELECT count(*) FROM '{r}device.csv' WHERE activity='Connect'"),
-                     ("emails_sent", f"SELECT count(*) FROM '{r}email.csv'"),
+                     ("emails_sent", f"SELECT count(*) FROM read_csv('{r}email.csv', header=true, all_varchar=true) WHERE {cfg['email_send']}"),
                      ("http_requests", f"SELECT count(*) FROM read_csv('{r}http.csv', header=true, all_varchar=true)")]:
         got, want = one(f"SELECT sum({col}) FROM f"), one(sql); print(f"sum({col}) = {got} vs source {want}"); assert got == want
     print("rows:", one("SELECT count(*) FROM f"), "| users:", one("SELECT count(DISTINCT user) FROM f"),

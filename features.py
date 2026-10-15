@@ -36,9 +36,9 @@ def main():
     fl AS (SELECT f.user, f.day, count(*) file_events_removable
            FROM ({src('file','id, user, pc')}) f JOIN usb u ON f.user = u.user AND f.pc = u.pc AND f.ts >= u.s AND f.ts < u.e
            GROUP BY 1, 2),
-    em AS (SELECT user, day, count(*) emails_sent, sum(attachments::int) email_attachments,
+    em AS (SELECT user, day, count(*) emails_sent, sum({cfg['attach']}) email_attachments,
              sum(len(list_filter(string_split(concat_ws(';', "to", cc, bcc), ';'), x -> x <> '' AND NOT lower(x) LIKE '%@dtaa.com'))) email_external_recipients
-           FROM ({src('email','user, "to", cc, bcc, attachments')}) GROUP BY 1, 2),
+           FROM ({src('email')}) WHERE {cfg['email_send']} GROUP BY 1, 2),
     first AS (SELECT user, dom, min(day) fd FROM h GROUP BY 1, 2),
     ht AS (SELECT h.user, h.day, sum(n) http_requests, count(*) http_distinct_domains, sum((h.day = first.fd)::int) http_new_domains
            FROM h JOIN first USING (user, dom) GROUP BY 1, 2)
