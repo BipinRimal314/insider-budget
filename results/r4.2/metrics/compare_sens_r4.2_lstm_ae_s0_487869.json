@@ -1,0 +1,19 @@
+{
+ "compare": {
+  "a": [
+   "results/r4.2/scores/r4.2_lstm_ae_s0_487869.parquet"
+  ],
+  "b": [
+   "results/r4.2/scores/r4.2_iforest_s0.parquet"
+  ],
+  "metric": "mean insider caught@10",
+  "n_insiders": 64,
+  "diff": 0.328125,
+  "ci95": [
+   0.171875,
+   0.46875
+  ],
+  "p_two_sided": 0.0002,
+  "boot": 10000
+ }
+}
