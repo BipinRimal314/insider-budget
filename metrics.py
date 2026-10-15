@@ -1,6 +1,6 @@
 """Budget metrics + insider-level bootstrap.
-Usage: metrics.py scores.parquet ... [--dataset D] [--boot N] [--seed S] [--compare a1,a2,.. b1,b2,..]"""
-import argparse, json, sys
+Usage: metrics.py scores.parquet ... [--dataset D] [--boot N] [--seed S] [--out F.json] [--compare a1,a2,.. b1,b2,..]"""
+import argparse, json, os, sys
 import numpy as np, pandas as pd
 from common import DATASETS
 
@@ -94,11 +94,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("files", nargs="*"); ap.add_argument("--dataset", default="r4.2", choices=DATASETS)
     ap.add_argument("--boot", type=int, default=10000); ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--out", help="write the JSON here (parent dirs are created) instead of stdout")
     ap.add_argument("--compare", nargs=2, metavar=("A", "B"), help="comma-separated seed files of model A and of model B")
     a = ap.parse_args()
     out = {f: evaluate(f, a.dataset, a.boot, a.seed) for f in a.files}
     if a.compare: out["compare"] = compare(*(x.split(",") for x in a.compare), a.dataset, a.boot, a.seed)
-    json.dump(out, sys.stdout, indent=1)
+    if not a.out: return json.dump(out, sys.stdout, indent=1)
+    os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True); json.dump(out, open(a.out, "w"), indent=1)
 
 if __name__ == "__main__":
     main()
