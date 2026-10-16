@@ -44,6 +44,13 @@ def main():
                      ("emails_sent", f"SELECT count(*) FROM read_csv('{r}email.csv', header=true, all_varchar=true) WHERE {cfg['email_send']}"),
                      ("http_requests", f"SELECT count(*) FROM read_csv('{r}http.csv', header=true, all_varchar=true)")]:
         got, want = one(f"SELECT sum({col}) FROM f"), one(sql); print(f"sum({col}) = {got} vs source {want}"); assert got == want
+    # file feature: each matched file id counts once (overlapping USB intervals), so total <= same-day-after-Connect ids <= file.csv rows
+    got = one("SELECT sum(file_events_removable) FROM f")
+    want = one(f"SELECT count(DISTINCT fl.id) FROM read_csv('{r}file.csv', header=true, all_varchar=true) fl JOIN read_csv('{r}device.csv', header=true, all_varchar=true) d "
+               "ON fl.user = d.user AND fl.pc = d.pc AND d.activity = 'Connect' AND strptime(fl.date, '%m/%d/%Y %H:%M:%S') >= strptime(d.date, '%m/%d/%Y %H:%M:%S') "
+               "AND CAST(strptime(fl.date, '%m/%d/%Y %H:%M:%S') AS DATE) = CAST(strptime(d.date, '%m/%d/%Y %H:%M:%S') AS DATE)")
+    nfile = one(f"SELECT count(*) FROM read_csv('{r}file.csv', header=true, all_varchar=true)")
+    print(f"sum(file_events_removable) = {got} | same-day-after-a-Connect upper bound {want} | file.csv rows {nfile}"); assert got <= want <= nfile
     print("rows:", one("SELECT count(*) FROM f"), "| users:", one("SELECT count(DISTINCT user) FROM f"),
           "| days:", c.execute("SELECT min(day), max(day) FROM f").fetchone())
     print("scenario | insiders | positive days"); print(c.execute("SELECT scenario, count(DISTINCT user), sum(label) FROM f WHERE scenario > 0 GROUP BY 1 ORDER BY 1").fetchall())

@@ -22,9 +22,10 @@ def main():
 
     # file.csv has only a bare filename (no drive/path) in r4.2, so no removable-media indicator exists.
     # Rule used: a file event counts when its user has a USB device connected on that pc at that time
-    # (Connect until the next Disconnect on that pc, or end of that day if none follows).
+    # (Connect until the next Disconnect on that pc, capped at the end of the connect day; an event in two overlapping intervals counts once).
     c.execute(f"""CREATE TABLE usb AS SELECT user, pc, ts s,
-      CASE WHEN lead(activity) OVER w = 'Disconnect' THEN lead(ts) OVER w ELSE date_trunc('day', ts) + INTERVAL 1 DAY END e
+      least(CASE WHEN lead(activity) OVER w = 'Disconnect' THEN lead(ts) OVER w ELSE date_trunc('day', ts) + INTERVAL 1 DAY END,
+            date_trunc('day', ts) + INTERVAL 1 DAY) e
       FROM ({src('device')}) WINDOW w AS (PARTITION BY user, pc ORDER BY ts, id) QUALIFY activity = 'Connect'""")
 
     c.execute(f"""
@@ -33,7 +34,7 @@ def main():
                 FROM ({src('logon','user, pc, activity')}) WHERE activity = 'Logon' GROUP BY 1, 2),
     dv AS (SELECT user, day, count(*) usb_connects, sum({AH}::int) usb_connects_after_hours
            FROM ({src('device','user, activity')}) WHERE activity = 'Connect' GROUP BY 1, 2),
-    fl AS (SELECT f.user, f.day, count(*) file_events_removable
+    fl AS (SELECT f.user, f.day, count(DISTINCT f.id) file_events_removable
            FROM ({src('file','id, user, pc')}) f JOIN usb u ON f.user = u.user AND f.pc = u.pc AND f.ts >= u.s AND f.ts < u.e
            GROUP BY 1, 2),
     em AS (SELECT user, day, count(*) emails_sent, sum({cfg['attach']}) email_attachments,

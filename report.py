@@ -1,5 +1,5 @@
-"""Phase 4 report: results/<dataset>/{scores/*.json, metrics/*.json} -> results/<dataset>/report.md.
-Every number is read from those files. A metrics JSON that is missing or older than its score files is computed here and saved."""
+"""Report: results/<dataset>/{scores/*.json, metrics/*.json} -> results/<dataset>/report.md.
+Every number is read from those files. A metrics JSON that is missing or older than its score files or metrics.py is computed here and saved."""
 import argparse, glob, itertools, json, os
 import numpy as np, pandas as pd
 import metrics, models
@@ -35,7 +35,7 @@ def main():
 
     def get(name, files, cmp=None):
         out = f"{R}/metrics/{name}.json"; inputs = list(files) + (cmp[0] + cmp[1] if cmp else [])
-        if os.path.exists(out) and os.path.getmtime(out) >= max(map(os.path.getmtime, inputs)):
+        if os.path.exists(out) and os.path.getmtime(out) >= max(map(os.path.getmtime, inputs + ["metrics.py"])):
             r = load(out)
             if r["inputs"] == inputs: return r
         print("computing", out, flush=True)
@@ -49,7 +49,7 @@ def main():
     main_m = {(m, c): get(f"{'clean' if c else 'main'}_{m}", [path(find(m, s, c)) for s in seeds(m, c)]) for m in MODELS for c in (False, True)}
     m0 = main_m["rule", False]; n_ins = m0["n_insiders"]
     out = []; w = out.append
-    w(f"# {ds} results (Phase 4)\n")
+    w(f"# {ds} results\n")
     w(f"Test insiders: {n_ins}. Normal users: {m0['n_normal_users']}. Excluded early insiders: {m0['n_excluded_insiders']}. Bootstrap resamples: {m0['boot']}. "
       f"Each model has {n_seeds} seeds. A cell shows the seed-averaged statistic with its 95% bootstrap interval. "
       f"Each resample draws insiders and normal users once, and the statistic is averaged over the {n_seeds} seeds inside the resample.\n")

@@ -125,7 +125,7 @@ def save(out, path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("files", nargs="*"); ap.add_argument("--dataset", default="r4.2", choices=DATASETS)
+    ap.add_argument("files", nargs="*"); ap.add_argument("--dataset", required=True, choices=DATASETS)
     ap.add_argument("--boot", type=int, default=BOOT); ap.add_argument("--seed", type=int, default=SEED)
     ap.add_argument("--out", help="write the JSON here (parent dirs are created) instead of stdout")
     ap.add_argument("--compare", nargs=2, metavar=("A", "B"), help="comma-separated seed files of model A and of model B")
