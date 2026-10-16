@@ -6,22 +6,26 @@ Draft, 2026-10-17.
 
 ## Abstract
 
-A security team can review only a fixed number of alerts each day. AUC-ROC does not measure what such a team gets from a detector. We ask a narrower question: if the team reviews the top k user-days per day, how many insiders does it catch? We froze a preregistration before the main test runs. We compare five unsupervised detectors on the synthetic CMU-CERT r4.2 data set and replicate on r5.2 with the same code and no retuning on r5.2. Every detector scores the same unit, the user-day, under walk-forward training. The primary metric is insider recall at 10 alerts per day, with a bootstrap over insiders. The preregistered hypothesis H1 holds on both data sets: an LSTM autoencoder catches more insiders than Isolation Forest (difference 0.3281, 95% interval [0.2188, 0.4345] on r4.2; 0.2489 [0.1660, 0.3340] on r5.2). But H1 does not support the claim that temporal modelling helps. A dense autoencoder that sees one day at a time is the best model on r4.2. On r5.2 a per-user z-score rule ties the LSTM. AUC-ROC ranks Isolation Forest second on both data sets, while the budget metric ranks it fourth. Precision at 10 alerts per day is at most 3.2%. We report one protocol breach (two test months seen in a smoke run) and one post-hoc bug fix with a full rerun, and we show results before and after the fix.
+A security team can review only a fixed number of alerts each day. AUC-ROC does not measure what such a team gets from a detector. We ask a narrower question: if the team reviews the top k user-days per day, how many insiders does it catch? We froze a preregistration before the main test runs. We compare five unsupervised detectors on the synthetic CMU-CERT r4.2 data set and replicate on r5.2 with the same code and no retuning on r5.2. Every detector scores the same unit, the user-day, under walk-forward training. The primary metric is insider recall at 10 alerts per day, with a bootstrap over insiders. The preregistered hypothesis H1 holds on both data sets: an LSTM autoencoder catches more insiders than Isolation Forest (difference 0.3281, 95% interval [0.2188, 0.4345] on r4.2; 0.2489 [0.1660, 0.3340] on r5.2). But H1 does not support the claim that temporal modelling helps. A dense autoencoder that sees one day at a time has the highest point estimate on r4.2 (0.738 against 0.694; the intervals overlap). On r5.2 a per-user z-score rule ties the LSTM. AUC-ROC ranks Isolation Forest second on both data sets, while the budget metric ranks it fourth. Point estimates of precision at 10 alerts per day are at most 3.2%. We list 15 deviations from the plan, including one protocol breach (two test months seen in a smoke run) and one post-hoc bug fix that changed a tuning choice, and we show results before and after the fix.
 
 ## 1. Motivation
 
-Insider-threat detection papers often report AUC-ROC or a best-threshold F1 score. [CHECK: add citations for this claim.] A security operations team does not work that way. It has a fixed review capacity, for example ten alerts a day, and it looks at the top of the ranked list. A detector is useful to that team if an insider appears near the top of the list on at least one day of the attack. A detector can have a high AUC-ROC and still put no insider in the daily top ten. AUC-ROC averages over the whole ranking, and most of the ranking is never reviewed.
+Insider-threat detection papers on CERT often report AUC-ROC (for example Yuan et al. 2018; Le and Zincir-Heywood 2021 report it next to budget results). A security operations team does not work that way. It has a fixed review capacity, for example ten alerts a day, and it looks at the top of the ranked list. A detector is useful to that team if an insider appears near the top of the list on at least one day of the attack. A detector can have a high AUC-ROC and still put no insider in the daily top ten. AUC-ROC averages over the whole ranking, and most of the ranking is never reviewed.
 
 This study measures detectors at a fixed daily budget. The unit that the team reviews is a user-day: one user on one calendar day. Each day, a detector flags its k highest-scoring user-days. An insider counts as caught when at least one of the insider's malicious days is in the daily top k on some day.
 
-The study also has a methods motivation. An earlier, unpublished analysis of the same question had three problems. It compared day-level recall for one model with window-level recall for another. It had about 20 test insiders under a single train/test split. It chose the sequence window length on the test data. We preregistered this study to remove those problems. We froze the plan (git tag `prereg`, commit 5507d9e) before the main test runs. Section 7 reports one breach of that rule.
+The study also has a methods motivation. The author's own earlier paper on this question (PLAN.md calls it "the 2026 insider-detection paper") cannot be reproduced, because its data code was never committed. A review of it found four problems. It compared day-level recall for one model with window-level recall for another. It had about 20 test insiders under a single train/test split. It chose the sequence window length on the test data. It reported a one-sided p value that its code did not compute. We preregistered this study to remove those problems. We froze the plan (git tag `prereg`, commit 5507d9e) before the main test runs. Section 7 reports one breach of that rule.
 
 The contributions are small and concrete:
 
 1. A preregistered comparison of five unsupervised detectors on one scoring unit, under a per-day alert budget, with a bootstrap over insiders.
 2. A replication on a second CERT release with no retuning.
 3. A direct comparison of the model order under AUC-ROC and under the budget metric.
-4. An honest account of what the result does not show: the sequence model wins its preregistered test, but a model with no time information does as well or better.
+4. An honest account of what the result does not show: the sequence model wins its preregistered test, but a same-family model with no time information is not separable from it, and a per-user trailing-history rule ties it on r5.2.
+
+### 1.1 Related work
+
+CERT is a family of synthetic insider-threat data sets from the CMU Software Engineering Institute. Glasser and Lindauer (2013) describe how it was generated and discuss what "realism" means for synthetic insider data. Tuor et al. (2017) train deep and recurrent (LSTM) models on unlabelled CERT v6.2 user-days and compare them with PCA, SVM and Isolation Forest baselines. They already rank user-days for analysts under a daily budget and report cumulative recall over budgets. Our budget metric is close to theirs; the differences are the per-insider unit, the walk-forward protocol and the preregistration. Le and Zincir-Heywood (2021) compare four unsupervised detectors, including an autoencoder and Isolation Forest, on CERT r4.2 and r6.2. They report AUC and detection rates at small investigation budgets, at the instance and the user level. Yuan et al. (2018) use an LSTM-CNN on CERT v4.2 and report AUC = 0.9449. We do not compare our numbers with these papers, because the data releases, scoring units and splits differ.
 
 ## 2. Data
 
@@ -32,7 +36,7 @@ We use two releases of the CMU-CERT insider-threat data. CERT is synthetic. A si
 - **r4.2 (primary).** 1,000 users and 70 insiders. Events run from January 2010 to May 2011. The last test month is 2011-05.
 - **r5.2 (replication).** 2,000 users and 99 insiders (scenario 1: 29, scenario 2: 30, scenario 3: 10, scenario 4: 30). The feature table has 973,248 user-day rows. The logon, device and file data end on 2011-06-02, so the last test month is 2011-06, which holds 2 days.
 
-We ran r5.2 only after the r4.2 result was final. r5.2 uses the r4.2 code and the r4.2 tuning choices. We did not tune on r5.2. The r5.2 adaptations (DEVIATIONS items 2 to 10) were written after the r5.2 features were built and checked, and before any r5.2 test month was scored.
+We ran r5.2 only after the r4.2 result was final. r5.2 uses the r4.2 code and the r4.2 tuning choices. We did not tune on r5.2. The r5.2 adaptations (DEVIATIONS items 2 to 10) were written after the r5.2 features were built and checked, and before any r5.2 test month was scored. After both reports existed, the bug fix (Section 6.4) led to new r4.2 runs and a new r4.2 tuning, made while the r5.2 test results were known. The retune used only r4.2 validation months.
 
 ### 2.2 Labels
 
@@ -67,9 +71,9 @@ Features are generic daily counts. We did not build word lists or rules from the
 
 "After hours" means a weekend day, or a time before 08:00 or at or after 18:00. An external recipient is any address outside `@dtaa.com`. A new domain is a domain on the first day that the user visits it.
 
-Each user has one row for every day from the user's first event to the user's last event. Days with no events have zero counts. The models see `log1p` of the 12 counts plus a weekend flag from the calendar (13 inputs). A standard scaler is fitted on each training window only. The rule baseline uses the 12 log counts and no weekend flag.
+Each user has one row for every day from the user's first event to the user's last event. Days with no events have zero counts. The models see `log1p` of the 12 counts plus a weekend flag from the calendar (13 inputs). A standard scaler is fitted on each training window only. The rule baseline uses the 12 log counts and no weekend flag. The weekend flag is not in PLAN section 7. It was in the frozen code (run.py, unchanged since prereg) and was found while we wrote this paper (DEVIATIONS 15). No number changed.
 
-**Removable-media file events.** The r4.2 file.csv has a bare file name and no drive field. The preregistered rule counts a file event when the same user has a USB device connected on the same PC at that time. A connection lasts from Connect to the next Disconnect on that PC, capped at the end of the connect day. Each file event counts once. Section 6.2 explains why this feature means different things in r4.2 and r5.2.
+**Removable-media file events.** The r4.2 file.csv has a bare file name and no drive field. The preregistered rule (PLAN §Data) counts a file event while that user has a USB device connected on that PC. The code caps each connection at the end of its connect day and counts each file once; the cap was implemented by the post-hoc fix (DEVIATIONS 11). Section 6.2 explains why this feature means different things in r4.2 and r5.2.
 
 **r5.2 adaptations.** The r5.2 email log also holds received mail, so we count only rows with `activity = 'Send'`, for emails, external recipients and attachments. The r5.2 attachment field is a list of `name(size)` items, so we count the items. We ignore the r5.2 `to_removable_media` flag and the extra columns, so that one definition holds across data sets. We do not read `decoy_file.csv` or `psychometric.csv`.
 
@@ -99,7 +103,7 @@ All hyperparameters live in `models.HP`. The tuned values are the ones chosen on
 
 Both autoencoders use Adam (learning rate 1e-3, batch 512) and early stopping with patience 5 on the last 10% of the training rows in time order. The dense autoencoder trains for at most 100 epochs and the LSTM for at most 50. The rule fits nothing. A user with fewer than 7 prior days gets a rule score of 0.
 
-The dense autoencoder is the key control. It has the same reconstruction objective as the LSTM, but it sees one day and has no time information.
+The dense autoencoder is the key control. It has the same reconstruction objective as the LSTM, but it sees one day and has no time information. The LSTM score is the mean squared error over a 3-day window, so part of what it adds may be smoothing. A 3-day moving average of dense_ae error is the matched non-temporal control; we did not run it.
 
 ### 4.4 Tuning on validation months only
 
@@ -112,7 +116,7 @@ We chose hyperparameters on validation months 2010-04 to 2010-06 only, with seed
 | iforest | 100, 300 trees | 3, 3 | 100 (tie, smaller) |
 | pca | 90%, 95% variance | 2, 0 | 90% |
 
-These values are from the rerun tuning in `results/r4.2/tuning.json`. The validation signal is weak. All 39 label-1 days are in June 2010, the run used one seed, and grid points differ by a few hits. The LSTM had 6 grid points and Isolation Forest 2, so the LSTM had more chances to fit noise. PLAN.md recorded this weakness before the freeze and preregistered a sensitivity check over every grid point (Section 5.5).
+These values are from the rerun tuning in `results/r4.2/tuning.json`. Before the fix, latent 4 led on validation 5 to 4; the feature fix reversed the validation choice. The validation signal is weak. All 39 label-1 days are in June 2010, the run used one seed, and grid points differ by a few hits. The LSTM had 6 grid points and Isolation Forest 2, so the LSTM had more chances to fit noise. PLAN.md recorded this weakness before the freeze and preregistered a sensitivity check over every grid point (Section 5.5).
 
 ### 4.5 Budget metrics
 
@@ -128,11 +132,11 @@ With 1,000 users in r4.2, k = 10 is about 1% of users per day. With 2,000 users 
 
 ### 4.6 Statistics
 
-Each model runs with 5 seeds. The unit of resampling is the insider. We draw 10,000 bootstrap resamples of insiders, and of normal users for the statistics that need them. Inside each resample, each statistic is averaged over the 5 seeds. Seeds are averaged, never resampled. We report 95% percentile intervals.
+Each model runs with 5 seeds. The unit of resampling is the insider. We draw 10,000 bootstrap resamples of insiders, and of normal users for the statistics that need them. Inside each resample, each statistic is averaged over the 5 seeds. Seeds are averaged, never resampled. We report 95% percentile intervals. The intervals treat insiders as independent. Insiders within a scenario are near-replicates, so the intervals are too narrow. The intervals are also conditional on the fixed user population and the 5 seeds.
 
-**H1 (preregistered):** the LSTM autoencoder's insider recall at 10 exceeds Isolation Forest's. For each insider, hit is the mean over the 5 seeds of "caught at 10". The statistic is the difference in mean hit between the LSTM and Isolation Forest. The test is a paired, two-sided bootstrap over insiders. A resample with a difference of exactly 0 counts on both sides, so the p value is conservative. When no resample falls on the other side of zero, we report p < 2/B = 0.0002.
+**H1 (preregistered):** the LSTM autoencoder's insider recall at 10 exceeds Isolation Forest's. The plan named Isolation Forest as the per-day comparator for H1. It is a common unsupervised baseline on CERT (Tuor et al. 2017; Le and Zincir-Heywood 2021). The plan gives no other reason, and H1 does not compare the LSTM with the strongest per-day model. For each insider, hit is the mean over the 5 seeds of "caught at 10". The statistic is the difference in mean hit between the LSTM and Isolation Forest. The test is a paired, two-sided bootstrap over insiders. A resample with a difference of exactly 0 counts on both sides, so the p value is conservative. When no resample falls on the other side of zero, we report p < 2/B = 0.0002. p is twice the share of bootstrap differences on the other side of zero (interval inversion), not a null-distribution test.
 
-**H2 (preregistered, descriptive):** the model order by AUC-ROC differs from the model order by insider recall at 10. The plan did not fix a test for H2, so we report it as a description. We also list swapped pairs whose 95% intervals do not overlap on both metrics.
+**H2 (preregistered, descriptive):** the model order by AUC-ROC differs from the model order by insider recall at 10. The plan did not fix a test for H2, so we report it as a description. We also list swapped pairs whose 95% intervals do not overlap on both metrics (a descriptive criterion, not a test). The two intervals are unpaired, so non-overlap is a conservative criterion.
 
 No direction was claimed for the rule baseline.
 
@@ -177,7 +181,7 @@ H1 holds on both data sets. On r4.2 the LSTM catches 0.694 of the test insiders 
 
 The full tables, with recall at 25, AP, the seed range and the median delay, are in the two reports.
 
-Recall at 10 is lower on r5.2 than on r4.2 for every model. The r4.2 ranking at 10 alerts per day is dense_ae, lstm_ae, rule, iforest, pca. On r5.2 it is rule, lstm_ae, dense_ae, iforest, pca, and the top three intervals overlap widely.
+Recall at 10 is lower on r5.2 than on r4.2 for every model. The budgets are not matched: k = 10 is about 1% of users per day on r4.2 and about 0.5% on r5.2 (Section 4.5), so part of this gap can come from the budget. The r4.2 ranking at 10 alerts per day is dense_ae, lstm_ae, rule, iforest, pca. On r5.2 it is rule, lstm_ae, dense_ae, iforest, pca, and the top three intervals overlap widely.
 
 On r4.2 the median delay at 10 alerts per day is 0 days for every model except PCA (8 days). On r5.2 it is 0 days for iforest, lstm_ae and rule, 1 day for dense_ae and 3.5 days for PCA. So when a model catches an insider at this budget, it usually does so on the first malicious day. The delay is computed only over caught insiders.
 
@@ -246,21 +250,27 @@ Seed 0 was also the tuning seed. On r4.2, seed 0 gave the LSTM 0.734 against its
 
 H1 holds: at 10 alerts per day, the LSTM autoencoder catches more insiders than Isolation Forest on both data sets, and the result survives five of six grid points. But H1 compares a sequence model with one specific per-day model. It does not test whether the sequence helps.
 
-The dense autoencoder answers that question. It has the same objective and the same hidden width (32), and it sees one day with no time information. On r4.2 it has the highest recall at 10 (0.738 against 0.694 for the LSTM) and the highest AUC-ROC. The chosen LSTM window is 3 days, so the LSTM sees very little history. On r5.2, longer windows score below window 3, and window 14 with latent 4 is the weakest LSTM setting on both data sets. Thus the data do not support the claim that temporal modelling is the reason for the LSTM's lead over Isolation Forest. A simpler reading is that reconstruction-error models suit these count features better than Isolation Forest does at the top of the ranking. We did not test that reading.
+The dense autoencoder answers that question. It has the same objective and the same hidden width (32), and it sees one day with no time information. On r4.2 it has the highest point estimate of recall at 10 (0.738 [0.653, 0.819] against 0.694 [0.600, 0.787] for the LSTM; the intervals overlap) and the highest AUC-ROC. The chosen LSTM window is 3 days, so the LSTM sees very little history. On r5.2, longer windows score below window 3, and window 14 with latent 4 is the weakest LSTM setting on both data sets. Thus the data do not support the claim that temporal modelling is the reason for the LSTM's lead over Isolation Forest. A simpler reading is that the two neural autoencoders suit these count features better than Isolation Forest at the top of the ranking; PCA, a linear reconstruction model, does not, so reconstruction error alone does not explain it. We did not test this reading.
+
+H1 also depends on the budget. At k = 50 on r4.2, the LSTM (0.919 [0.853, 0.972]) and Isolation Forest (0.887 [0.812, 0.950]) have overlapping intervals. On r5.2 at k = 50 the intervals do not overlap (0.677 [0.589, 0.762] against 0.489 [0.398, 0.583]).
+
+PLAN.md says that a learned model that cannot beat the rule is a finding. No learned model is shown to beat the rule: on r5.2 the rule has the highest point estimate, and on r4.2 the intervals of dense_ae, lstm_ae and rule overlap.
 
 On r5.2 the picture is flatter. The per-user z-score rule (0.383) ties the LSTM (0.379), and their intervals overlap almost completely. The rule fits no model and has three settings. A team that wants to deploy one of these detectors on CERT-like data should first ask whether the rule is enough.
 
-On r5.2 the dense autoencoder drops to third (0.323). This drop comes mostly from the retune in DEVIATIONS 14, not from the data. Before the bug fix, the dense autoencoder used latent 4 and had recall 0.479 on r5.2, the best of the five. After the fix, the rerun tuning moved its default to latent 6. The validation difference behind that choice was one label day: 3 hits for latent 4 and 4 hits for latent 6, out of 39. On the r5.2 test months with seed 0, latent 4 gives 0.383 and latent 6 gives 0.330. The protocol required us to follow the validation choice, and we did. The honest reading is that the dense autoencoder and the LSTM are not separable on these data, and that the validation set cannot choose between nearby settings.
+On r5.2 the dense autoencoder drops to third (0.323). Before the bug fix, the dense autoencoder used latent 4 and had recall 0.479 on r5.2, the best of the five. After the fix, the rerun tuning moved its default to latent 6 (DEVIATIONS 14). On seed 0, about 0.07 of the drop comes from the feature fix (latent 4: 0.457 before, 0.383 after) and about 0.05 from the retune (latent 4 to 6: 0.383 to 0.330). The validation difference behind that choice was one label day: 3 hits for latent 4 and 4 hits for latent 6, out of 39. On the r5.2 test months with seed 0, latent 4 gives 0.383 and latent 6 gives 0.330. The protocol required us to follow the validation choice, and we did. The honest reading is that the dense autoencoder and the LSTM are not separable on these data, and that the validation set cannot choose between nearby settings.
 
-### 6.2 AUC-ROC misranks detectors for a budget
+### 6.2 AUC-ROC and the budget metric order detectors differently (descriptive)
 
-AUC-ROC puts Isolation Forest second on both data sets, behind only the dense autoencoder. The budget metric puts it fourth on both, below the rule. The rule has the lowest AUC-ROC on both data sets but is third (r4.2) and first (r5.2) at 10 alerts per day. These swaps have non-overlapping intervals on both metrics.
+AUC-ROC puts Isolation Forest second on both data sets, behind only the dense autoencoder. The budget metric puts it fourth on both, below the rule. The rule has the lowest AUC-ROC on both data sets but is third (r4.2) and first (r5.2) at 10 alerts per day. These swaps have non-overlapping intervals on both metrics (a descriptive criterion, not a test).
 
-The reason is what each metric counts. AUC-ROC counts every pair of a positive and a negative user-day, across the whole ranking. A team at 10 alerts per day sees only the top 10 of about 1,000 or 2,000 user-days. A model can order the bulk of the data well and still fill its top 10 with unusual but benign days. A per-user rule ranks each day against that user's own history, and that seems to help at the very top. We did not test this explanation. Whatever the cause, a team that chose a detector by AUC-ROC on these data would choose Isolation Forest over the rule and would catch fewer insiders.
+The swaps depend on k. At k = 50 on r4.2, the rule (0.891 [0.812, 0.953]) and Isolation Forest (0.887 [0.812, 0.950]) are almost equal, so the non-overlapping iforest/rule swap disappears there. On r5.2 at k = 50 the rule (0.798) is still well above Isolation Forest (0.489).
+
+The reason is what each metric counts. AUC-ROC counts every pair of a positive and a negative user-day, across the whole ranking. A team at 10 alerts per day sees only the top 10 of about 1,000 or 2,000 user-days. A model can order the bulk of the data well and still fill its top 10 with unusual but benign days. A per-user rule ranks each day against that user's own history, and that seems to help at the very top. We did not test this explanation. On these data, AUC-ROC's first choice (dense_ae) is also first or near first at the budget; the disagreement is in the middle of the order, where AUC-ROC puts Isolation Forest above the rule. We did not test H2.
 
 ### 6.3 Precision is low
 
-At 10 alerts per day, precision on r4.2 is between 0.019 (iforest) and 0.032 (rule), so 2% to 3% of alerts are malicious days. On r5.2 the three best models have precision between 0.018 and 0.022. About 97 of every 100 alerts are benign even for the best model. Insider recall at 10 is high on r4.2 because an attack spans several days and the team needs only one hit per insider. This is a useful property of the budget metric, but it also means that a high insider recall can coexist with a review queue that is almost all false alarms.
+At 10 alerts per day, precision on r4.2 is between 0.005 (pca) and 0.032 (rule), and 0.019 to 0.032 for the four models other than PCA, so 2% to 3% of their alerts are malicious days. On r5.2 the three best models have precision between 0.018 and 0.022. About 97 of every 100 alerts are benign even for the best model. Insider recall at 10 is high on r4.2 because an attack spans several days and the team needs only one hit per insider. This is a useful property of the budget metric, but it also means that a high insider recall can coexist with a review queue that is almost all false alarms.
 
 ### 6.4 The post-hoc bug fix
 
@@ -279,7 +289,7 @@ We rebuilt the features, reran the tuning on the validation months only, and rep
 | Recall@10, pca | 0.141 | 0.141 | 0.043 | 0.043 |
 | H1 at LSTM window 14, latent 4 (seed 0) | 0.0625 [-0.0938, 0.2188], p = 0.4976 | 0.0938 [-0.0625, 0.2500], p = 0.2598 | 0.1064 [0.0213, 0.1915], p = 0.0178 | 0.0745 [-0.0106, 0.1596], p = 0.1008 |
 
-H1 and H2 do not change. The H2 swapped pairs are the same before and after the fix on both data sets. Two things change. First, on r5.2 the dense autoencoder falls from first to third by recall at 10, which is the retune effect in Section 6.1. Second, before the fix, H1 held at all six LSTM grid points on r5.2. After the fix, it fails at window 14, latent 4, as it did on r4.2 both before and after.
+The H1 conclusion and the H2 swapped pairs do not change; the r5.2 recall@10 order does. The H2 swapped pairs are the same before and after the fix on both data sets. Two things change. First, on r5.2 the dense autoencoder falls from first to third by recall at 10, through both the feature fix and the retune (Section 6.1). Second, before the fix, H1 held at all six LSTM grid points on r5.2. After the fix, it fails at window 14, latent 4, as it did on r4.2 both before and after.
 
 The fix came after we had seen test results. A code review found the bug, and the fix restores the behaviour that the code comment described. But we report the fix as post hoc, and we show both versions so that a reader can judge it.
 
@@ -287,13 +297,17 @@ The fix came after we had seen test results. A code review found the bug, and th
 
 **Synthetic data.** CERT is generated by a simulator with a fixed set of scenarios. Insider behaviour in CERT may be easier or harder to detect than in a real organisation. The results compare detectors on CERT. They do not estimate real-world detection rates.
 
-**Two test months were seen before the freeze (DEVIATIONS 1).** The Phase 2 smoke run of the runner scored test months 2010-07 and 2010-08 with untuned settings (seed 0, 200 bootstrap resamples). We read its recall and AUC values. The cause was a smoke-test instruction that named test months instead of a validation month. These two months hold 24 insiders, and they were seen once. The tuning in Phase 3 used only months 1 to 6, the smoke scores were deleted, and the hypotheses in PLAN.md were written before the smoke run and were not changed. Still, the person who froze the plan had seen early test numbers for two of the eleven r4.2 test months. A reader should weigh the r4.2 result with this in mind. The smoke run used r4.2 only. No r5.2 test month was scored before the r5.2 adaptations were written down.
+**Two test months were seen before the freeze (DEVIATIONS 1).** The Phase 2 smoke run of the runner scored test months 2010-07 and 2010-08 with untuned settings (seed 0, 200 bootstrap resamples). We read its recall and AUC values. The cause was a smoke-test instruction that named test months instead of a validation month. These two months hold malicious days of 24 insiders, and they were seen once. 20 of the 24 are test insiders (20 of 64, 31%); the other 4 are early insiders. The tuning in Phase 3 used only months 1 to 6, the smoke scores were deleted, and the hypotheses in PLAN.md were written before the smoke run and were not changed. PLAN.md and this deviation entered git in the same commit, so git cannot confirm that the hypotheses came first. The grid-sensitivity check was added to the plan after the smoke run. Still, the person who froze the plan had seen early test numbers for two of the eleven r4.2 test months. A reader should weigh the r4.2 result with this in mind. The smoke run used r4.2 only. No r5.2 test month was scored before the r5.2 adaptations were written down.
 
 **The removable-media feature differs between data sets (DEVIATIONS 12).** The plan said file.csv has no drive information, and this was the reason for the USB-interval rule. The r4.2 readme says that each file.csv entry is a file copy to a removable media device. So the plan's reason was wrong for r4.2. In r5.2 the same rule also counts file opens, including local opens. We kept the rule as preregistered. As a result, "file events to removable media" measures a different thing in r4.2 and in r5.2, and the replication is not a perfect copy of the primary study.
 
-**Weak validation signal.** Tuning used 39 label days, all in June 2010, with one seed. Grid points differ by a few hits, and the dense autoencoder's final choice rests on one label day. Tuning choices made on r4.2 also do not transfer well to r5.2: on r5.2 with seed 0, the non-default LSTM point (window 3, latent 4) and the non-default dense point (latent 4) both beat the chosen defaults. The sensitivity table is the best guide to how much the conclusions depend on these choices.
+**Weak validation signal.** Tuning used 39 label days, all in June 2010, with one seed. Grid points differ by a few hits, and the dense autoencoder's final choice rests on one label day. On r5.2 with seed 0 (single seed), the tuning choices made on r4.2 were not the best grid points: the non-default LSTM point (window 3, latent 4) and the non-default dense point (latent 4) both beat the chosen defaults. The sensitivity table is the best guide to how much the conclusions depend on these choices.
 
 **The post-hoc fix and rerun.** Section 6.4 describes it. The fix was made after the results were known, and it changed one tuning choice.
+
+**Deviations from the plan.** DEVIATIONS.md lists 15 items. Item 1 is a breach; items 2-10 are r5.2 adaptations written before r5.2 test scoring; items 11-14 are the post-hoc fix, the feature-meaning error, the precision denominator and the retune; item 15 is the undocumented weekend flag.
+
+**Intervals.** The intervals are too narrow, because insiders within a scenario are near-replicates (Section 4.6). A per-scenario breakdown needs new code and is future work.
 
 **Scope of the comparison.** We compare five detectors with small grids. Larger models, other sequence architectures, or better features could change the order. The rule has fixed settings that we did not tune. The H2 analysis is descriptive. The sensitivity H1 tests are single-seed and not corrected for multiple comparisons.
 
@@ -336,4 +350,14 @@ This repository does not include the CERT data. The code expects them under `dat
 
 ## 9. Conclusion
 
-At a budget of 10 alerts per day on CERT, an LSTM autoencoder catches more insiders than Isolation Forest, as preregistered, on two releases. The result does not show that modelling time helps: a dense autoencoder with no time information does as well or better on r4.2, and a per-user z-score rule ties the LSTM on r5.2. AUC-ROC would have ranked Isolation Forest second of five; at the budget it is fourth. Precision at the budget is at most 3.2%. Evaluations of insider-threat detectors should report recall at a stated daily budget, include a simple per-user baseline and a non-temporal model of the same family, and fix the protocol before they look at test data.
+At a budget of 10 alerts per day on CERT, an LSTM autoencoder catches more insiders than Isolation Forest, as preregistered, on two releases. The result does not show that modelling time helps: a dense autoencoder with no time information is not separable from the LSTM on either data set, and a per-user z-score rule ties the LSTM on r5.2. AUC-ROC would have ranked Isolation Forest second of five; at the budget it is fourth. Point estimates of precision at 10 alerts per day are at most 3.2%. Evaluations of insider-threat detectors should report recall at a stated daily budget, include a simple per-user baseline and a non-temporal model of the same family, and fix the protocol before they look at test data.
+
+## References
+
+Glasser, J., and Lindauer, B. 2013. Bridging the gap: A pragmatic approach to generating insider threat data. In *2013 IEEE Security and Privacy Workshops*, 98-104.
+
+Le, D. C., and Zincir-Heywood, N. 2021. Anomaly detection for insider threats using unsupervised ensembles. *IEEE Transactions on Network and Service Management* 18(2): 1152-1164.
+
+Tuor, A., Kaplan, S., Hutchinson, B., Nichols, N., and Robinson, S. 2017. Deep learning for unsupervised insider threat detection in structured cybersecurity data streams. In *AAAI Workshop on Artificial Intelligence for Cyber Security*, 224-231. arXiv:1710.00811.
+
+Yuan, F., Cao, Y., Shang, Y., Liu, Y., Tan, J., and Fang, B. 2018. Insider threat detection with deep neural network. In *Computational Science - ICCS 2018*, LNCS. doi:10.1007/978-3-319-93698-7_4.
