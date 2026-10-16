@@ -1,6 +1,6 @@
 # Handoff
 
-State on 2026-10-16. Phases 1-5 are done (head 4e09441). Plan frozen as tag `prereg`. Local only, no GitHub remote yet.
+State on 2026-10-17. Phases 1-5 are done, then everything was re-run after a review fix (head cdd12ee). Plan frozen as tag `prereg`. Local only, no GitHub remote yet.
 
 Phase 4 result (`results/r4.2/report.md`, rebuilt by `uv run python report.py`): H1 holds, LSTM minus Isolation Forest insider recall@10 = 0.32 [0.21, 0.43], bootstrap p < 0.0002. H2 (descriptive): Isolation Forest is 2nd by AUC-ROC but 4th by recall@10, below the rule. The dense autoencoder (no time information) is best on both, so the old "temporal modelling wins" story is not supported. Precision@10 is about 3%.
 
@@ -12,6 +12,9 @@ Phase 5 result (`results/r5.2/report.md`, `report.py --dataset r5.2`, runs at 47
 
 ## Next steps
 
-1. Optional: gate review (ponytail-review + thermo-nuclear) of the 471b5c0 feature-adaptation diff.
-2. Write the paper from `report.md`. Report DEVIATIONS.md item 1.
-3. Create the public GitHub repo only when Bipin says so.
+1. Write the paper from `report.md`. Report DEVIATIONS.md item 1.
+2. Create the public GitHub repo only when Bipin says so.
+
+## 2026-10-17 rerun
+
+Two fresh reviewers found double-counted USB file events (DEVIATIONS 11). Fixed in fc283e1. Re-tuning moved dense_ae to latent 6 (DEVIATIONS 14, c01c53a). All 116 runs repeated at c01c53a; old scores in `results/<ds>/scores_old_fc283e1/`. New: r4.2 H1 0.33 [0.22, 0.43]; recall@10 dense 0.74, lstm 0.69, rule 0.61, iforest 0.37, pca 0.14. r5.2 H1 0.25 [0.17, 0.33]; rule 0.38, lstm 0.38, dense 0.32, iforest 0.13, pca 0.04. H1 fails only at LSTM window 14, latent 4 on both datasets. Open nits from review (no number changes): check_determinism.py writes into scores/partial/; tune.py and check_determinism.py are r4.2 only; early-insider logic lives in three places.
