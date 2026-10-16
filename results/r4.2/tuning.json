@@ -9,9 +9,9 @@
      "hp": {
       "latent": 4
      },
-     "hits_at_10": 5,
+     "hits_at_10": 3,
      "label_days": 39,
-     "seconds": 37
+     "seconds": 36
     },
     {
      "hp": {
@@ -19,11 +19,11 @@
      },
      "hits_at_10": 4,
      "label_days": 39,
-     "seconds": 35
+     "seconds": 27
     }
    ],
    "chosen": {
-    "latent": 4
+    "latent": 6
    }
   },
   "lstm_ae": {
@@ -35,7 +35,7 @@
      },
      "hits_at_10": 4,
      "label_days": 39,
-     "seconds": 58
+     "seconds": 53
     },
     {
      "hp": {
@@ -44,7 +44,7 @@
      },
      "hits_at_10": 9,
      "label_days": 39,
-     "seconds": 67
+     "seconds": 56
     },
     {
      "hp": {
@@ -53,7 +53,7 @@
      },
      "hits_at_10": 0,
      "label_days": 39,
-     "seconds": 91
+     "seconds": 93
     },
     {
      "hp": {
@@ -62,7 +62,7 @@
      },
      "hits_at_10": 3,
      "label_days": 39,
-     "seconds": 107
+     "seconds": 106
     },
     {
      "hp": {
@@ -71,16 +71,16 @@
      },
      "hits_at_10": 0,
      "label_days": 39,
-     "seconds": 212
+     "seconds": 184
     },
     {
      "hp": {
       "window": 14,
       "latent": 8
      },
-     "hits_at_10": 2,
+     "hits_at_10": 1,
      "label_days": 39,
-     "seconds": 191
+     "seconds": 185
     }
    ],
    "chosen": {
@@ -127,7 +127,7 @@
      },
      "hits_at_10": 0,
      "label_days": 39,
-     "seconds": 3
+     "seconds": 2
     }
    ],
    "chosen": {
