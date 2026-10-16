@@ -12,12 +12,12 @@
   ],
   "metric": "mean insider caught@10",
   "n_insiders": 64,
-  "diff": 0.328125,
+  "diff": 0.265625,
   "ci95": [
-   0.171875,
-   0.46875
+   0.109375,
+   0.40625
   ],
-  "p_two_sided": 0.0,
+  "p_two_sided": 0.0012,
   "boot": 10000
  }
 }
