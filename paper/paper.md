@@ -266,7 +266,7 @@ AUC-ROC puts Isolation Forest second on both data sets, behind only the dense au
 
 The swaps depend on k. At k = 50 on r4.2, the rule (0.891 [0.812, 0.953]) and Isolation Forest (0.887 [0.812, 0.950]) are almost equal, so the non-overlapping iforest/rule swap disappears there. On r5.2 at k = 50 the rule (0.798) is still well above Isolation Forest (0.489).
 
-The reason is what each metric counts. AUC-ROC counts every pair of a positive and a negative user-day, across the whole ranking. A team at 10 alerts per day sees only the top 10 of about 1,000 or 2,000 user-days. A model can order the bulk of the data well and still fill its top 10 with unusual but benign days. A per-user rule ranks each day against that user's own history, and that seems to help at the very top. We did not test this explanation. On these data, AUC-ROC's first choice (dense_ae) is also first or near first at the budget; the disagreement is in the middle of the order, where AUC-ROC puts Isolation Forest above the rule. We did not test H2.
+The reason is what each metric counts. AUC-ROC counts every pair of a positive and a negative user-day, across the whole ranking. A team at 10 alerts per day sees only the top 10 of about 1,000 or 2,000 user-days. A model can order the bulk of the data well and still fill its top 10 with unusual but benign days. A per-user rule ranks each day against that user's own history, and that seems to help at the very top. We did not test this explanation. On r4.2, AUC-ROC's first choice (dense_ae) is also first at the budget; on r5.2 it is third, with intervals that overlap the first two; the disagreement is in the middle of the order, where AUC-ROC puts Isolation Forest above the rule. We did not test H2.
 
 ### 6.3 Precision is low
 

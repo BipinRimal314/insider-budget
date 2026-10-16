@@ -12,7 +12,7 @@ Pre-fix. Phase 5 result (`results/r5.2/report.md` at 4e09441, `report.py --datas
 
 ## Next steps
 
-1. Paper draft is `paper/paper.md` (3324f85). Open: citations for the [CHECK] in section 1, an outside read for overclaiming, the repo URL at publication.
+1. Paper `paper/paper.md`: drafted (3324f85), hostile review applied (3861257), 4 web-verified citations. Open: the repo URL at publication; Bipin reads and approves it.
 2. Create the public GitHub repo only when Bipin says so.
 
 ## 2026-10-17 rerun
