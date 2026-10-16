@@ -1,0 +1,23 @@
+{
+ "inputs": [
+  "results/r5.2/scores/r5.2_lstm_ae_s0_199e26.parquet",
+  "results/r5.2/scores/r5.2_iforest_s0.parquet"
+ ],
+ "compare": {
+  "a": [
+   "results/r5.2/scores/r5.2_lstm_ae_s0_199e26.parquet"
+  ],
+  "b": [
+   "results/r5.2/scores/r5.2_iforest_s0.parquet"
+  ],
+  "metric": "mean insider caught@10",
+  "n_insiders": 94,
+  "diff": 0.35106382978723405,
+  "ci95": [
+   0.25531914893617025,
+   0.44680851063829785
+  ],
+  "p_two_sided": 0.0,
+  "boot": 10000
+ }
+}

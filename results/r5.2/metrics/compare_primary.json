@@ -1,0 +1,39 @@
+{
+ "inputs": [
+  "results/r5.2/scores/r5.2_lstm_ae_s0.parquet",
+  "results/r5.2/scores/r5.2_lstm_ae_s1.parquet",
+  "results/r5.2/scores/r5.2_lstm_ae_s2.parquet",
+  "results/r5.2/scores/r5.2_lstm_ae_s3.parquet",
+  "results/r5.2/scores/r5.2_lstm_ae_s4.parquet",
+  "results/r5.2/scores/r5.2_iforest_s0.parquet",
+  "results/r5.2/scores/r5.2_iforest_s1.parquet",
+  "results/r5.2/scores/r5.2_iforest_s2.parquet",
+  "results/r5.2/scores/r5.2_iforest_s3.parquet",
+  "results/r5.2/scores/r5.2_iforest_s4.parquet"
+ ],
+ "compare": {
+  "a": [
+   "results/r5.2/scores/r5.2_lstm_ae_s0.parquet",
+   "results/r5.2/scores/r5.2_lstm_ae_s1.parquet",
+   "results/r5.2/scores/r5.2_lstm_ae_s2.parquet",
+   "results/r5.2/scores/r5.2_lstm_ae_s3.parquet",
+   "results/r5.2/scores/r5.2_lstm_ae_s4.parquet"
+  ],
+  "b": [
+   "results/r5.2/scores/r5.2_iforest_s0.parquet",
+   "results/r5.2/scores/r5.2_iforest_s1.parquet",
+   "results/r5.2/scores/r5.2_iforest_s2.parquet",
+   "results/r5.2/scores/r5.2_iforest_s3.parquet",
+   "results/r5.2/scores/r5.2_iforest_s4.parquet"
+  ],
+  "metric": "mean insider caught@10",
+  "n_insiders": 94,
+  "diff": 0.2574468085106383,
+  "ci95": [
+   0.17654255319148937,
+   0.3404255319148937
+  ],
+  "p_two_sided": 0.0,
+  "boot": 10000
+ }
+}
