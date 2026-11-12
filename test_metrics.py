@@ -1,7 +1,7 @@
 """Hand-computed check of metrics.py: 4 users (A is the insider, label on d2 and d3), 3 days."""
 import tempfile, os, numpy as np, pandas as pd
 from sklearn.metrics import roc_auc_score, average_precision_score
-import metrics
+import metrics, posthoc
 
 def table(rows):
     return pd.DataFrame(rows, columns=["user", "day", "score", "label"]).assign(scenario=0)
@@ -50,6 +50,11 @@ def main():
     # item 2: p == 0 only bounds p by 2/B
     assert "bootstrap p < 2/B (0 of B resamples on the other side of zero" in metrics.ptext(dict(p_two_sided=0.0, boot=10000))
     assert metrics.ptext(dict(p_two_sided=0.0014, boot=10000)) == "bootstrap p = 0.0014"
+    # post-hoc ma3 (DEVIATIONS 16): the window is the 3 days ending today, per user; a shift by one day or a future day changes these values
+    m = pd.DataFrame({"user": ["A"] * 5 + ["B"] * 2, "day": list(pd.date_range("2010-07-01", periods=5)) + list(pd.date_range("2010-07-01", periods=2)),
+                      "score": [1.0, 2, 4, 8, 16, 100, 200], "label": 0, "scenario": 0})
+    r = posthoc.ma3(m.sample(frac=1, random_state=0))["score"].tolist()
+    assert np.allclose(r, [1, 1.5, 7 / 3, 14 / 3, 28 / 3, 100, 150]), r
     print("test_metrics OK")
 
 
