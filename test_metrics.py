@@ -50,11 +50,14 @@ def main():
     # item 2: p == 0 only bounds p by 2/B
     assert "bootstrap p < 2/B (0 of B resamples on the other side of zero" in metrics.ptext(dict(p_two_sided=0.0, boot=10000))
     assert metrics.ptext(dict(p_two_sided=0.0014, boot=10000)) == "bootstrap p = 0.0014"
-    # post-hoc ma3 (DEVIATIONS 16): the window is the 3 days ending today, per user; a shift by one day or a future day changes these values
+    # post-hoc ma3 (DEVIATIONS 16): ma3 and max3 windows are the 3 days ending today, per user; a shift by one day or a future day changes these values
     m = pd.DataFrame({"user": ["A"] * 5 + ["B"] * 2, "day": list(pd.date_range("2010-07-01", periods=5)) + list(pd.date_range("2010-07-01", periods=2)),
                       "score": [1.0, 2, 4, 8, 16, 100, 200], "label": 0, "scenario": 0})
     r = posthoc.ma3(m.sample(frac=1, random_state=0))["score"].tolist()
     assert np.allclose(r, [1, 1.5, 7 / 3, 14 / 3, 28 / 3, 100, 150]), r
+    m["score"] = [5.0, 1, 2, 9, 3, 100, 200]  # trailing max: a future day or a one-day shift changes it
+    r = posthoc.max3(m.sample(frac=1, random_state=0))["score"].tolist()
+    assert r == [5, 5, 5, 9, 9, 100, 200], r
     print("test_metrics OK")
 
 

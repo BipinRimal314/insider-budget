@@ -181,7 +181,7 @@ H1 holds on both data sets. On r4.2 the LSTM catches 0.694 of the test insiders 
 
 The full tables, with recall at 25, AP, the seed range and the median delay, are in the two reports.
 
-Recall at 10 is lower on r5.2 than on r4.2 for every model. The budgets are not matched: k = 10 is about 1% of users per day on r4.2 and about 0.5% on r5.2 (Section 4.5), so part of this gap can come from the budget. Section 5.6 reports r5.2 at k = 20 (about 1%), which does not close the gap for most models (post hoc). The r4.2 ranking at 10 alerts per day is dense_ae, lstm_ae, rule, iforest, pca. On r5.2 it is rule, lstm_ae, dense_ae, iforest, pca, and the top three intervals overlap widely.
+Recall at 10 is lower on r5.2 than on r4.2 for every model. The budgets are not matched: k = 10 is about 1% of users per day on r4.2 and about 0.5% on r5.2 (Section 4.5), so part of this gap can come from the budget. Section 5.6 reports r5.2 at k = 20 (about 1%, post hoc). At k = 20 every model's r5.2 recall is higher than at k = 10 and still below its r4.2 value at k = 10. The two intervals overlap almost fully only for the rule and PCA. The r4.2 ranking at 10 alerts per day is dense_ae, lstm_ae, rule, iforest, pca. On r5.2 it is rule, lstm_ae, dense_ae, iforest, pca, and the top three intervals overlap widely.
 
 On r4.2 the median delay at 10 alerts per day is 0 days for every model except PCA (8 days). On r5.2 it is 0 days for iforest, lstm_ae and rule, 1 day for dense_ae and 3.5 days for PCA. So when a model catches an insider at this budget, it usually does so on the first malicious day. The delay is computed only over caught insiders.
 
@@ -248,15 +248,16 @@ Seed 0 was also the tuning seed. On r4.2, seed 0 gave the LSTM 0.734 against its
 
 These three analyses were not preregistered. We chose them after the results were known, because Sections 4.3, 4.6 and 5.2 name them as missing (DEVIATIONS 16 to 18). They use the existing main-run score files. No number in Sections 5.1 to 5.5 changed. `posthoc.py` writes `results/<dataset>/posthoc.md` and `posthoc.json`. Cells show the seed-averaged statistic with its 95% bootstrap interval, as in Section 4.6.
 
-**Matched non-temporal control.** `dense_ae_ma3` is the mean of a user's dense_ae score over the 3 calendar days ending on each day (the day itself included). Scores exist only from 2010-07-01, so on a user's first 2 scored days the window holds 1 and 2 days. A window that crosses a month boundary mixes scores of two monthly models. The LSTM instead pads a missing day with the training mean.
+**Matched non-temporal controls.** `dense_ae_ma3` is the mean of a user's dense_ae score over the 3 calendar days ending on each day (the day itself included). `dense_ae_max3` is the maximum over the same 3 days. Scores exist only from 2010-07-01, so on a user's first 2 scored days the window holds 1 and 2 days. A window that crosses a month boundary mixes scores of two monthly models. The LSTM instead pads a missing day with the training mean. Both controls smooth the final score only. The LSTM reconstructs the three days jointly from the features, uses one monthly model per window, and zero-pads missing history. The moving average and the max shrink the window on the first two scored days and can mix two monthly models. So neither control is an exact non-temporal twin of the LSTM.
 
 | Model | r4.2 recall@10 | r4.2 AUC-ROC | r5.2 recall@10 | r5.2 AUC-ROC |
 |---|---|---|---|---|
 | dense_ae | 0.738 [0.653, 0.819] | 0.900 [0.888, 0.912] | 0.323 [0.249, 0.400] | 0.893 [0.880, 0.906] |
 | lstm_ae | 0.694 [0.600, 0.787] | 0.825 [0.805, 0.847] | 0.379 [0.294, 0.468] | 0.814 [0.796, 0.832] |
 | dense_ae_ma3 | 0.516 [0.431, 0.600] | 0.890 [0.874, 0.907] | 0.200 [0.136, 0.270] | 0.853 [0.829, 0.874] |
+| dense_ae_max3 | 0.544 [0.463, 0.625] | 0.883 [0.865, 0.901] | 0.223 [0.160, 0.291] | 0.846 [0.824, 0.867] |
 
-Paired bootstrap, insider recall@10. lstm_ae minus dense_ae_ma3: 0.1781 [0.0906, 0.2625] on r4.2 and 0.1787 [0.0915, 0.2681] on r5.2. dense_ae_ma3 minus dense_ae: -0.2219 [-0.2938, -0.1531] on r4.2 and -0.1234 [-0.1660, -0.0830] on r5.2. Smoothing the dense error over 3 days lowers recall at 10 on both data sets, and the LSTM is above the smoothed score. So the 3-day smoothing alone does not explain the LSTM score. The dense autoencoder on single days is still not separable from the LSTM (Section 6.1), so that reading stands unchanged.
+Paired bootstrap, insider recall@10. lstm_ae minus dense_ae_ma3: 0.1781 [0.0906, 0.2625] on r4.2 and 0.1787 [0.0915, 0.2681] on r5.2. dense_ae_ma3 minus dense_ae: -0.2219 [-0.2938, -0.1531] on r4.2 and -0.1234 [-0.1660, -0.0830] on r5.2. lstm_ae minus dense_ae_max3: 0.1500 [0.0594, 0.2375] on r4.2 and 0.1553 [0.0723, 0.2383] on r5.2. dense_ae_max3 minus dense_ae: -0.1937 [-0.2563, -0.1313] on r4.2 and -0.1000 [-0.1426, -0.0596] on r5.2. Smoothing the dense score over 3 days, by mean or by max, lowers recall at 10 on both data sets, and the LSTM is above both smoothed scores. So 3-day score smoothing alone does not explain the LSTM score. The dense autoencoder on single days is still not separable from the LSTM (Section 6.1), so that reading stands unchanged.
 
 **Per scenario.** Test insiders per scenario: r4.2 has 30, 26 and 8 in scenarios 1 to 3. r5.2 has 29, 27, 9 and 29 in scenarios 1 to 4. With 3 or 4 scenarios, a cluster bootstrap over scenarios is not meaningful. The table below is the honest substitute. Cells are insider recall@10, seed-averaged, with no interval.
 
@@ -270,7 +271,7 @@ Paired bootstrap, insider recall@10. lstm_ae minus dense_ae_ma3: 0.1781 [0.0906,
 | r5.2 | 3 (9) | 0.933 | 0.267 | 0.667 | 0.444 | 0.444 |
 | r5.2 | 4 (29) | 0.007 | 0.048 | -0.041 | 0.097 | 0.103 |
 
-The H1 difference is positive in 2 of 3 scenarios on r4.2 (negative in scenario 3, n = 8) and in 3 of 4 on r5.2. On r5.2 scenario 4 every model is at or below 0.103. The H1 interval with insiders resampled within scenario is 0.3281 [0.2312, 0.4250] on r4.2 (pooled: [0.2188, 0.4345]) and 0.2489 [0.1766, 0.3170] on r5.2 (pooled: [0.1660, 0.3340]). The stratified interval is not wider than the pooled one. It keeps the scenario sizes fixed and does not model the near-replicates, so it does not fix the narrowness named in Section 7.
+The H1 difference is positive in 2 of 3 scenarios on r4.2 (negative in scenario 3, n = 8) and in 3 of 4 on r5.2. On r5.2 scenario 4 every model is at or below 0.103. The H1 interval with insiders resampled within scenario is 0.3281 [0.2312, 0.4250] on r4.2 (pooled: [0.2188, 0.4345]) and 0.2489 [0.1766, 0.3170] on r5.2 (pooled: [0.1660, 0.3340]). The stratified interval is not wider than the pooled one. It keeps the scenario sizes fixed and does not model the near-replicates, The stratified bootstrap still treats insiders within a scenario as independent draws, so it does not fix the narrowness named in Section 7.
 
 **Matched budget.** k = 10 is about 1% of users per day on r4.2. k = 20 is about 1% on r5.2.
 
@@ -278,12 +279,13 @@ The H1 difference is positive in 2 of 3 scenarios on r4.2 (negative in scenario 
 |---|---|---|---|
 | iforest | 0.366 [0.262, 0.475] | 0.130 [0.077, 0.187] | 0.272 [0.194, 0.355] |
 | pca | 0.141 [0.062, 0.234] | 0.043 [0.011, 0.085] | 0.138 [0.074, 0.213] |
-| dense_ae | 0.737 [0.650, 0.819] | 0.323 [0.249, 0.398] | 0.466 [0.387, 0.545] |
+| dense_ae | 0.738 [0.650, 0.819] | 0.323 [0.249, 0.398] | 0.466 [0.387, 0.545] |
 | lstm_ae | 0.694 [0.597, 0.784] | 0.379 [0.291, 0.464] | 0.494 [0.404, 0.581] |
 | rule | 0.609 [0.500, 0.734] | 0.383 [0.287, 0.479] | 0.596 [0.500, 0.691] |
 | dense_ae_ma3 | 0.516 [0.434, 0.597] | 0.200 [0.132, 0.270] | 0.296 [0.217, 0.372] |
+| dense_ae_max3 | 0.544 [0.463, 0.625] | 0.223 [0.160, 0.291] | 0.326 [0.251, 0.400] |
 
-At k = 20 on r5.2 the H1 difference is 0.2213 [0.1404, 0.3043] (0.2489 [0.1660, 0.3340] at k = 10). With the matched budget, r5.2 recall is still below r4.2 for every model except the rule (0.596 against 0.609, intervals overlap widely). So the budget explains part of the gap for the rule only. The r5.2 order at k = 20 is rule, lstm_ae, dense_ae, dense_ae_ma3, iforest, pca. The intervals of the top three overlap. (The r4.2 cells are recomputed with this script's resamples, so some differ from Section 5.2 in the third decimal.)
+At k = 20 on r5.2 the H1 difference is 0.2213 [0.1404, 0.3043] (0.2489 [0.1660, 0.3340] at k = 10). At k = 20 every model's r5.2 recall is higher than at k = 10 and still below its r4.2 value at k = 10. For the rule and PCA the two intervals overlap almost fully (0.596 against 0.609; 0.138 against 0.141). For the other models a gap remains. For iforest the intervals overlap in part, and for dense_ae, lstm_ae, dense_ae_ma3 and dense_ae_max3 they do not. The r5.2 order at k = 20 is rule, lstm_ae, dense_ae, dense_ae_max3, dense_ae_ma3, iforest, pca. The intervals of the top three overlap. The point values in this table equal those of Section 5.2. The interval ends can differ in the third decimal, because this table uses its own bootstrap resample stream.
 
 ## 6. Discussion
 
