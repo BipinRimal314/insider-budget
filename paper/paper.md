@@ -6,7 +6,7 @@ Draft, 2026-10-17.
 
 ## Abstract
 
-A security team can review only a fixed number of alerts each day. AUC-ROC does not measure what such a team gets from a detector. We ask a narrower question: if the team reviews the top k user-days per day, how many insiders does it catch? We froze a preregistration before the main test runs. We compare five unsupervised detectors on the synthetic CMU-CERT r4.2 data set and replicate on r5.2 with the same code and no retuning on r5.2. Every detector scores the same unit, the user-day, under walk-forward training. The primary metric is insider recall at 10 alerts per day, with a bootstrap over insiders. The preregistered hypothesis H1 holds on both data sets: an LSTM autoencoder catches more insiders than Isolation Forest (difference 0.3281, 95% interval [0.2188, 0.4345] on r4.2; 0.2489 [0.1660, 0.3340] on r5.2). But H1 does not support the claim that temporal modelling helps. A dense autoencoder that sees one day at a time has the highest point estimate on r4.2 (0.738 against 0.694; the intervals overlap). On r5.2 a per-user z-score rule ties the LSTM. AUC-ROC ranks Isolation Forest second on both data sets, while the budget metric ranks it fourth. Point estimates of precision at 10 alerts per day are at most 3.2%. We list 15 deviations from the plan, including one protocol breach (two test months seen in a smoke run) and one post-hoc bug fix that changed a tuning choice, and we show results before and after the fix.
+A security team can review only a fixed number of alerts each day. AUC-ROC does not measure what such a team gets from a detector. We ask a narrower question: if the team reviews the top k user-days per day, how many insiders does it catch? We froze a preregistration before the main test runs. We compare five unsupervised detectors on the synthetic CMU-CERT r4.2 data set and replicate on r5.2 with the same code and no retuning on r5.2. Every detector scores the same unit, the user-day, under walk-forward training. The primary metric is insider recall at 10 alerts per day, with a bootstrap over insiders. The preregistered hypothesis H1 holds on both data sets: an LSTM autoencoder catches more insiders than Isolation Forest (difference 0.3281, 95% interval [0.2188, 0.4345] on r4.2; 0.2489 [0.1660, 0.3340] on r5.2). But H1 does not support the claim that temporal modelling helps. A dense autoencoder that sees one day at a time has the highest point estimate on r4.2 (0.738 against 0.694; the intervals overlap). On r5.2 a per-user z-score rule ties the LSTM. AUC-ROC ranks Isolation Forest second on both data sets, while the budget metric ranks it fourth. Point estimates of precision at 10 alerts per day are at most 3.2%. We list 18 deviations from the plan, including one protocol breach (two test months seen in a smoke run), one post-hoc bug fix that changed a tuning choice, and three post-hoc exploratory controls added after the results were known (Section 5.6), and we show results before and after the fix.
 
 ## 1. Motivation
 
@@ -103,7 +103,7 @@ All hyperparameters live in `models.HP`. The tuned values are the ones chosen on
 
 Both autoencoders use Adam (learning rate 1e-3, batch 512) and early stopping with patience 5 on the last 10% of the training rows in time order. The dense autoencoder trains for at most 100 epochs and the LSTM for at most 50. The rule fits nothing. A user with fewer than 7 prior days gets a rule score of 0.
 
-The dense autoencoder is the key control. It has the same reconstruction objective as the LSTM, but it sees one day and has no time information. The LSTM score is the mean squared error over a 3-day window, so part of what it adds may be smoothing. A 3-day moving average of dense_ae error is the matched non-temporal control; we did not run it.
+The dense autoencoder is the key control. It has the same reconstruction objective as the LSTM, but it sees one day and has no time information. The LSTM score is the mean squared error over a 3-day window, so part of what it adds may be smoothing. A 3-day moving average of dense_ae error is the matched non-temporal control. It was not preregistered. We ran it after the results were known (Section 5.6, DEVIATIONS 16).
 
 ### 4.4 Tuning on validation months only
 
@@ -132,7 +132,7 @@ With 1,000 users in r4.2, k = 10 is about 1% of users per day. With 2,000 users 
 
 ### 4.6 Statistics
 
-Each model runs with 5 seeds. The unit of resampling is the insider. We draw 10,000 bootstrap resamples of insiders, and of normal users for the statistics that need them. Inside each resample, each statistic is averaged over the 5 seeds. Seeds are averaged, never resampled. We report 95% percentile intervals. The intervals treat insiders as independent. Insiders within a scenario are near-replicates, so the intervals are too narrow. The intervals are also conditional on the fixed user population and the 5 seeds.
+Each model runs with 5 seeds. The unit of resampling is the insider. We draw 10,000 bootstrap resamples of insiders, and of normal users for the statistics that need them. Inside each resample, each statistic is averaged over the 5 seeds. Seeds are averaged, never resampled. We report 95% percentile intervals. The intervals treat insiders as independent. Insiders within a scenario are near-replicates, so the intervals are too narrow. Section 5.6 adds a per-scenario table and a scenario-stratified bootstrap (post hoc). The intervals are also conditional on the fixed user population and the 5 seeds.
 
 **H1 (preregistered):** the LSTM autoencoder's insider recall at 10 exceeds Isolation Forest's. The plan named Isolation Forest as the per-day comparator for H1. It is a common unsupervised baseline on CERT (Tuor et al. 2017; Le and Zincir-Heywood 2021). The plan gives no other reason, and H1 does not compare the LSTM with the strongest per-day model. For each insider, hit is the mean over the 5 seeds of "caught at 10". The statistic is the difference in mean hit between the LSTM and Isolation Forest. The test is a paired, two-sided bootstrap over insiders. A resample with a difference of exactly 0 counts on both sides, so the p value is conservative. When no resample falls on the other side of zero, we report p < 2/B = 0.0002. p is twice the share of bootstrap differences on the other side of zero (interval inversion), not a null-distribution test.
 
@@ -181,7 +181,7 @@ H1 holds on both data sets. On r4.2 the LSTM catches 0.694 of the test insiders 
 
 The full tables, with recall at 25, AP, the seed range and the median delay, are in the two reports.
 
-Recall at 10 is lower on r5.2 than on r4.2 for every model. The budgets are not matched: k = 10 is about 1% of users per day on r4.2 and about 0.5% on r5.2 (Section 4.5), so part of this gap can come from the budget. The r4.2 ranking at 10 alerts per day is dense_ae, lstm_ae, rule, iforest, pca. On r5.2 it is rule, lstm_ae, dense_ae, iforest, pca, and the top three intervals overlap widely.
+Recall at 10 is lower on r5.2 than on r4.2 for every model. The budgets are not matched: k = 10 is about 1% of users per day on r4.2 and about 0.5% on r5.2 (Section 4.5), so part of this gap can come from the budget. Section 5.6 reports r5.2 at k = 20 (about 1%), which does not close the gap for most models (post hoc). The r4.2 ranking at 10 alerts per day is dense_ae, lstm_ae, rule, iforest, pca. On r5.2 it is rule, lstm_ae, dense_ae, iforest, pca, and the top three intervals overlap widely.
 
 On r4.2 the median delay at 10 alerts per day is 0 days for every model except PCA (8 days). On r5.2 it is 0 days for iforest, lstm_ae and rule, 1 day for dense_ae and 3.5 days for PCA. So when a model catches an insider at this budget, it usually does so on the first malicious day. The delay is computed only over caught insiders.
 
@@ -244,6 +244,47 @@ H1 holds at five of the six LSTM grid points on both data sets. It fails at wind
 
 Seed 0 was also the tuning seed. On r4.2, seed 0 gave the LSTM 0.734 against its 5-seed mean of 0.694, and gave Isolation Forest 0.344 against 0.366. So on r4.2 the tuning seed favoured the LSTM a little. On r5.2, seed 0 is below the 5-seed mean for both (lstm_ae 0.351 against 0.379; iforest 0.106 against 0.130).
 
+### 5.6 Post-hoc controls (exploratory)
+
+These three analyses were not preregistered. We chose them after the results were known, because Sections 4.3, 4.6 and 5.2 name them as missing (DEVIATIONS 16 to 18). They use the existing main-run score files. No number in Sections 5.1 to 5.5 changed. `posthoc.py` writes `results/<dataset>/posthoc.md` and `posthoc.json`. Cells show the seed-averaged statistic with its 95% bootstrap interval, as in Section 4.6.
+
+**Matched non-temporal control.** `dense_ae_ma3` is the mean of a user's dense_ae score over the 3 calendar days ending on each day (the day itself included). Scores exist only from 2010-07-01, so on a user's first 2 scored days the window holds 1 and 2 days. A window that crosses a month boundary mixes scores of two monthly models. The LSTM instead pads a missing day with the training mean.
+
+| Model | r4.2 recall@10 | r4.2 AUC-ROC | r5.2 recall@10 | r5.2 AUC-ROC |
+|---|---|---|---|---|
+| dense_ae | 0.738 [0.653, 0.819] | 0.900 [0.888, 0.912] | 0.323 [0.249, 0.400] | 0.893 [0.880, 0.906] |
+| lstm_ae | 0.694 [0.600, 0.787] | 0.825 [0.805, 0.847] | 0.379 [0.294, 0.468] | 0.814 [0.796, 0.832] |
+| dense_ae_ma3 | 0.516 [0.431, 0.600] | 0.890 [0.874, 0.907] | 0.200 [0.136, 0.270] | 0.853 [0.829, 0.874] |
+
+Paired bootstrap, insider recall@10. lstm_ae minus dense_ae_ma3: 0.1781 [0.0906, 0.2625] on r4.2 and 0.1787 [0.0915, 0.2681] on r5.2. dense_ae_ma3 minus dense_ae: -0.2219 [-0.2938, -0.1531] on r4.2 and -0.1234 [-0.1660, -0.0830] on r5.2. Smoothing the dense error over 3 days lowers recall at 10 on both data sets, and the LSTM is above the smoothed score. So the 3-day smoothing alone does not explain the LSTM score. The dense autoencoder on single days is still not separable from the LSTM (Section 6.1), so that reading stands unchanged.
+
+**Per scenario.** Test insiders per scenario: r4.2 has 30, 26 and 8 in scenarios 1 to 3. r5.2 has 29, 27, 9 and 29 in scenarios 1 to 4. With 3 or 4 scenarios, a cluster bootstrap over scenarios is not meaningful. The table below is the honest substitute. Cells are insider recall@10, seed-averaged, with no interval.
+
+| Data set | Scenario (n) | lstm_ae | iforest | lstm_ae minus iforest | dense_ae | rule |
+|---|---|---|---|---|---|---|
+| r4.2 | 1 (30) | 0.753 | 0.347 | 0.407 | 0.753 | 0.400 |
+| r4.2 | 2 (26) | 0.569 | 0.192 | 0.377 | 0.738 | 0.731 |
+| r4.2 | 3 (8) | 0.875 | 1.000 | -0.125 | 0.675 | 1.000 |
+| r5.2 | 1 (29) | 0.628 | 0.131 | 0.497 | 0.428 | 0.552 |
+| r5.2 | 2 (27) | 0.326 | 0.170 | 0.156 | 0.415 | 0.481 |
+| r5.2 | 3 (9) | 0.933 | 0.267 | 0.667 | 0.444 | 0.444 |
+| r5.2 | 4 (29) | 0.007 | 0.048 | -0.041 | 0.097 | 0.103 |
+
+The H1 difference is positive in 2 of 3 scenarios on r4.2 (negative in scenario 3, n = 8) and in 3 of 4 on r5.2. On r5.2 scenario 4 every model is at or below 0.103. The H1 interval with insiders resampled within scenario is 0.3281 [0.2312, 0.4250] on r4.2 (pooled: [0.2188, 0.4345]) and 0.2489 [0.1766, 0.3170] on r5.2 (pooled: [0.1660, 0.3340]). The stratified interval is not wider than the pooled one. It keeps the scenario sizes fixed and does not model the near-replicates, so it does not fix the narrowness named in Section 7.
+
+**Matched budget.** k = 10 is about 1% of users per day on r4.2. k = 20 is about 1% on r5.2.
+
+| Model | r4.2 recall@10 | r5.2 recall@10 | r5.2 recall@20 |
+|---|---|---|---|
+| iforest | 0.366 [0.262, 0.475] | 0.130 [0.077, 0.187] | 0.272 [0.194, 0.355] |
+| pca | 0.141 [0.062, 0.234] | 0.043 [0.011, 0.085] | 0.138 [0.074, 0.213] |
+| dense_ae | 0.737 [0.650, 0.819] | 0.323 [0.249, 0.398] | 0.466 [0.387, 0.545] |
+| lstm_ae | 0.694 [0.597, 0.784] | 0.379 [0.291, 0.464] | 0.494 [0.404, 0.581] |
+| rule | 0.609 [0.500, 0.734] | 0.383 [0.287, 0.479] | 0.596 [0.500, 0.691] |
+| dense_ae_ma3 | 0.516 [0.434, 0.597] | 0.200 [0.132, 0.270] | 0.296 [0.217, 0.372] |
+
+At k = 20 on r5.2 the H1 difference is 0.2213 [0.1404, 0.3043] (0.2489 [0.1660, 0.3340] at k = 10). With the matched budget, r5.2 recall is still below r4.2 for every model except the rule (0.596 against 0.609, intervals overlap widely). So the budget explains part of the gap for the rule only. The r5.2 order at k = 20 is rule, lstm_ae, dense_ae, dense_ae_ma3, iforest, pca. The intervals of the top three overlap. (The r4.2 cells are recomputed with this script's resamples, so some differ from Section 5.2 in the third decimal.)
+
 ## 6. Discussion
 
 ### 6.1 What H1 shows, and what it does not
@@ -305,9 +346,9 @@ The fix came after we had seen test results. A code review found the bug, and th
 
 **The post-hoc fix and rerun.** Section 6.4 describes it. The fix was made after the results were known, and it changed one tuning choice.
 
-**Deviations from the plan.** DEVIATIONS.md lists 15 items. Item 1 is a breach; items 2-10 are r5.2 adaptations written before r5.2 test scoring; items 11-14 are the post-hoc fix, the feature-meaning error, the precision denominator and the retune; item 15 is the undocumented weekend flag.
+**Deviations from the plan.** DEVIATIONS.md lists 18 items. Item 1 is a breach; items 2-10 are r5.2 adaptations written before r5.2 test scoring; items 11-14 are the post-hoc fix, the feature-meaning error, the precision denominator and the retune; item 15 is the undocumented weekend flag; items 16-18 are the post-hoc exploratory controls of Section 5.6 (3-day moving-average control, per-scenario breakdown, matched budget), added after the results were known.
 
-**Intervals.** The intervals are too narrow, because insiders within a scenario are near-replicates (Section 4.6). A per-scenario breakdown needs new code and is future work.
+**Intervals.** The intervals are too narrow, because insiders within a scenario are near-replicates (Section 4.6). Section 5.6 adds a per-scenario table and a scenario-stratified bootstrap, both post hoc. The stratified interval is not wider, and with 3 or 4 scenarios a cluster bootstrap over scenarios is not meaningful, so the intervals stay too narrow.
 
 **Scope of the comparison.** We compare five detectors with small grids. Larger models, other sequence architectures, or better features could change the order. The rule has fixed settings that we did not tune. The H2 analysis is descriptive. The sensitivity H1 tests are single-seed and not corrected for multiple comparisons.
 

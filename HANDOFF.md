@@ -1,5 +1,18 @@
 # Handoff
 
+State on 2026-11-12, branch `posthoc-controls` (local only, not pushed, `prereg` tag and PLAN.md untouched). Three post-hoc, exploratory analyses were added (DEVIATIONS 16-18, paper Section 5.6): the 3-day moving-average control `dense_ae_ma3`, a per-scenario breakdown with a scenario-stratified bootstrap, and r5.2 at k = 20. `uv run python posthoc.py --dataset r4.2` (and `r5.2`) writes `results/<dataset>/posthoc.{md,json}` in about 1 minute each. No number in report.md changed.
+
+Result in one line each. The control scores below dense_ae and below the LSTM on both data sets, so smoothing alone does not explain the LSTM. The H1 sign is negative in r4.2 scenario 3 (n = 8) and r5.2 scenario 4. At k = 20 on r5.2 only the rule reaches its r4.2 recall.
+
+Next steps:
+1. Bipin reads paper Section 5.6 and decides whether to keep it in the paper.
+2. Decide whether the conclusion should mention the control (it was left unchanged).
+3. Merge `posthoc-controls` into master when approved. Nothing is pushed.
+4. Add the public repository URL at publication.
+5. Old open nits: check_determinism.py writes into scores/partial/; tune.py and check_determinism.py are r4.2 only.
+
+---
+
 State on 2026-10-17. Phases 1-5 are done, then everything was re-run after a review fix (head cdd12ee). Plan frozen as tag `prereg`. Local only, no GitHub remote yet.
 
 Pre-fix numbers (superseded by the 2026-10-17 rerun below). Phase 4 result (`results/r4.2/report.md` at 688a746, rebuilt by `uv run python report.py`): H1 holds, LSTM minus Isolation Forest insider recall@10 = 0.32 [0.21, 0.43], bootstrap p < 0.0002. H2 (descriptive): Isolation Forest is 2nd by AUC-ROC but 4th by recall@10, below the rule. The dense autoencoder (no time information) is best on both, so the old "temporal modelling wins" story is not supported. Precision@10 is about 3%.
