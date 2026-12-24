@@ -1,5 +1,13 @@
 # Handoff
 
+## CLOSED (2026-12-24)
+
+- Paper finalized (`paper/paper.md`): Section 5.6 kept, Conclusion updated with post-hoc smoothing and per-scenario summary, punctuation typo and public repository URL fixed.
+- Repository made public at `https://github.com/BipinRimal314/insider-budget`.
+- Verdict: clean methodological negative result (AUC-ROC vs. alert-budget rank flip; temporal modelling not supported over single-day `dense_ae` or trailing per-user z-score `rule`; precision@10 <= 3.2%). No further experiments planned.
+
+---
+
 State on 2026-11-12, branch `posthoc-controls` (local only, not pushed, `prereg` tag and PLAN.md untouched). Three post-hoc, exploratory analyses were added (DEVIATIONS 16-18, paper Section 5.6): the 3-day moving-average and moving-max controls (`dense_ae_ma3`, `dense_ae_max3`), a per-scenario breakdown with a scenario-stratified bootstrap, and r5.2 at k = 20. `uv run python posthoc.py --dataset r4.2` (and `r5.2`) writes `results/<dataset>/posthoc.{md,json}` in about 1 minute each. No number in report.md changed.
 
 Result in one line each. The control scores below dense_ae and below the LSTM on both data sets, so smoothing alone does not explain the LSTM. The H1 sign is negative in r4.2 scenario 3 (n = 8) and r5.2 scenario 4. At k = 20 on r5.2 only the rule reaches its r4.2 recall.

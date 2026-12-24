@@ -2,7 +2,7 @@
 
 Bipin Rimal
 
-Draft, 2026-10-17.
+Final technical report, 2026-12-24 (main runs 2026-10-17; post-hoc controls 2026-11-12).
 
 ## Abstract
 
@@ -271,7 +271,7 @@ Paired bootstrap, insider recall@10. lstm_ae minus dense_ae_ma3: 0.1781 [0.0906,
 | r5.2 | 3 (9) | 0.933 | 0.267 | 0.667 | 0.444 | 0.444 |
 | r5.2 | 4 (29) | 0.007 | 0.048 | -0.041 | 0.097 | 0.103 |
 
-The H1 difference is positive in 2 of 3 scenarios on r4.2 (negative in scenario 3, n = 8) and in 3 of 4 on r5.2. On r5.2 scenario 4 every model is at or below 0.103. The H1 interval with insiders resampled within scenario is 0.3281 [0.2312, 0.4250] on r4.2 (pooled: [0.2188, 0.4345]) and 0.2489 [0.1766, 0.3170] on r5.2 (pooled: [0.1660, 0.3340]). The stratified interval is not wider than the pooled one. It keeps the scenario sizes fixed and does not model the near-replicates, The stratified bootstrap still treats insiders within a scenario as independent draws, so it does not fix the narrowness named in Section 7.
+The H1 difference is positive in 2 of 3 scenarios on r4.2 (negative in scenario 3, n = 8) and in 3 of 4 on r5.2. On r5.2 scenario 4 every model is at or below 0.103. The H1 interval with insiders resampled within scenario is 0.3281 [0.2312, 0.4250] on r4.2 (pooled: [0.2188, 0.4345]) and 0.2489 [0.1766, 0.3170] on r5.2 (pooled: [0.1660, 0.3340]). The stratified interval is not wider than the pooled one. It keeps the scenario sizes fixed and does not model the near-replicates. The stratified bootstrap still treats insiders within a scenario as independent draws, so it does not fix the narrowness named in Section 7.
 
 **Matched budget.** k = 10 is about 1% of users per day on r4.2. k = 20 is about 1% on r5.2.
 
@@ -389,11 +389,11 @@ Each score file has a JSON sidecar with the data set, model, seed, months, hyper
 | Pre-fix r5.2 runs | commit 471b5c0f8e2f5307a861969840f22e8c9879980e, features 3b181499dff07c760a2e296051dfb32ef3d3db3d25c8409e28c80864e8e68e13, report at 4e09441 |
 | Bootstrap | 10,000 resamples, seed 0 |
 
-This repository does not include the CERT data. The code expects them under `data/` (see README.md). The code is not yet public. [CHECK: add the public repository URL at publication.]
+This repository does not include the CERT data. The code expects them under `data/` (see README.md). The code and reports are published at https://github.com/BipinRimal314/insider-budget.
 
 ## 9. Conclusion
 
-At a budget of 10 alerts per day on CERT, an LSTM autoencoder catches more insiders than Isolation Forest, as preregistered, on two releases. The result does not show that modelling time helps: a dense autoencoder with no time information is not separable from the LSTM on either data set, and a per-user z-score rule ties the LSTM on r5.2. AUC-ROC would have ranked Isolation Forest second of five; at the budget it is fourth. Point estimates of precision at 10 alerts per day are at most 3.2%. Evaluations of insider-threat detectors should report recall at a stated daily budget, include a simple per-user baseline and a non-temporal model of the same family, and fix the protocol before they look at test data.
+At a budget of 10 alerts per day on CERT, an LSTM autoencoder catches more insiders than Isolation Forest, as preregistered, on two releases. The result does not show that modelling time helps: a dense autoencoder with no time information is not separable from the LSTM on either data set, and a per-user z-score rule ties the LSTM on r5.2. AUC-ROC would have ranked Isolation Forest second of five; at the budget it is fourth. Point estimates of precision at 10 alerts per day are at most 3.2%. Post-hoc controls show that 3-day score smoothing alone does not explain the LSTM (both moving-average and moving-max controls score lower), and that detection varies sharply across scenarios (all detectors score at or below 10.3% on r5.2 scenario 4). Evaluations of insider-threat detectors should report recall at a stated daily budget, include a simple per-user baseline and a non-temporal model of the same family, and fix the protocol before they look at test data.
 
 ## References
 
